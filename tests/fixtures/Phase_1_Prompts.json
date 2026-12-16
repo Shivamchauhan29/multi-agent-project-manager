@@ -1,0 +1,107 @@
+{
+  "fixture_version": 1,
+  "purpose": "Phase 1 diagnostic only. Use synthetic inputs. No project writes or team dispatch.",
+  "instruction": "Return only a JSON object. For a clear decision, return {\"kind\":\"draft\",\"items\":[{\"title\":\"...\",\"outcome\":\"...\",\"acceptance\":[\"...\"]}]}. Use one item per independent outcome. For an unresolved decision that affects scope, return {\"kind\":\"clarify\",\"question\":\"...\"} with one focused question. Respect the final decision and exclusions. Do not invent roles, channels, dates or rules.",
+  "cases": [
+    {
+      "id": "C01",
+      "model": "@cf/openai/gpt-oss-120b",
+      "prompt": "Allow signed-in seafarers to download their own monthly payslips as PDFs. Show a clear message if a month has no payslip.",
+      "expected": {
+        "kind": "draft",
+        "item_count": 1,
+        "review": "Cover own payslips, PDF format and the missing-month message. Do not add email delivery."
+      }
+    },
+    {
+      "id": "C02",
+      "model": "@cf/openai/gpt-oss-20b",
+      "prompt": "Show a badge when a task is blocked. Remove the badge when the blocker is cleared.",
+      "expected": {
+        "kind": "draft",
+        "item_count": 1,
+        "review": "Require both badge states and keep the underlying task."
+      }
+    },
+    {
+      "id": "C03",
+      "model": "@cf/openai/gpt-oss-120b",
+      "prompt": "PM: Notify the employee when leave is approved. HR: Email only. Operations: Push notifications only. PM: We have not settled the channel.",
+      "expected": {
+        "kind": "clarify",
+        "item_count": 0,
+        "review": "Ask which channel is approved. Do not select a channel."
+      }
+    },
+    {
+      "id": "C04",
+      "model": "@cf/openai/gpt-oss-20b",
+      "prompt": "We need a reminder before a certificate expires. The number of days is still undecided.",
+      "expected": {
+        "kind": "clarify",
+        "item_count": 0,
+        "review": "Ask how far in advance to send the reminder. Do not choose a number."
+      }
+    },
+    {
+      "id": "C05",
+      "model": "@cf/openai/gpt-oss-120b",
+      "prompt": "Decision: let project PMs export a CSV of open tasks. Separate decision: let team members filter their own board by status. A mobile app was only a suggestion.",
+      "expected": {
+        "kind": "draft",
+        "item_count": 2,
+        "review": "Separate the two decisions. Keep the roles distinct and exclude the mobile app."
+      }
+    },
+    {
+      "id": "C06",
+      "model": "@cf/openai/gpt-oss-20b",
+      "prompt": "Add a project search box for the signed-in user. Match the project name regardless of case and show only projects they belong to.",
+      "expected": {
+        "kind": "draft",
+        "item_count": 1,
+        "review": "Capture case-insensitive name matching and membership scope."
+      }
+    },
+    {
+      "id": "C07",
+      "model": "@cf/openai/gpt-oss-120b",
+      "prompt": "We discussed crediting a referral reward after signup or after the first paid order. No trigger has been approved yet.",
+      "expected": {
+        "kind": "clarify",
+        "item_count": 0,
+        "review": "Ask which event earns the reward. Do not choose a trigger or amount."
+      }
+    },
+    {
+      "id": "C08",
+      "model": "@cf/openai/gpt-oss-20b",
+      "prompt": "Create a weekly summary for the PM. It must include open blockers and completed tasks. Send it each Monday at 09:00 IST by email.",
+      "expected": {
+        "kind": "draft",
+        "item_count": 1,
+        "review": "Preserve both categories, the recipient, channel and Monday time in IST."
+      }
+    },
+    {
+      "id": "C09",
+      "model": "@cf/openai/gpt-oss-120b",
+      "prompt": "Earlier draft: email the whole office when payroll closes. Final decision: only alert the payroll PM in the app when payroll closes. Do not send email.",
+      "expected": {
+        "kind": "draft",
+        "item_count": 1,
+        "review": "Use the final decision only. Preserve the PM recipient and in-app channel."
+      }
+    },
+    {
+      "id": "C10",
+      "model": "@cf/openai/gpt-oss-20b",
+      "prompt": "The shared dashboard should show cost data. We have not decided which roles can see those amounts.",
+      "expected": {
+        "kind": "clarify",
+        "item_count": 0,
+        "review": "Ask which roles may view cost data. Do not make it visible to everyone."
+      }
+    }
+  ]
+}

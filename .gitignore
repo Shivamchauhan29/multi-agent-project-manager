@@ -1,0 +1,17 @@
+**/.env*
+!**/.env.example
+.venv/
+__pycache__/
+*.pyc
+*.tsbuildinfo
+.DS_Store
+node_modules/
+.next/
+out/
+test-results/
+playwright-report/
+*.log
+supabase/.temp/
+reports/private/
+/Pilot.html
+/web/next-env.d.ts
