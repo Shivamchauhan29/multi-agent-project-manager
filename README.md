@@ -1,6 +1,6 @@
 # Pilot
 
-[Resume development from the current checkpoint](PROJECT_STATUS.md)
+[Next TODOs](docs/NEXT_TODO.md) · [Project checkpoint](PROJECT_STATUS.md)
 
 ## Team tasks
 

@@ -1,6 +1,6 @@
 # Phase 1 · Foundation and model checks
 
-**Start with P1-01.** Work through the dependencies in order. Check a task only after its acceptance test passes and the evidence is saved. See the [local evidence](../reports/phase-1/README.md).
+**For current development, use [Pilot V1 next TODOs](NEXT_TODO.md).** This checklist tracks the original Phase 1 acceptance criteria and outstanding evidence. Check a task only after its acceptance test passes and the evidence is saved. See the [local evidence](../reports/phase-1/README.md).
 
 **Estimate** — 28 hours for one experienced developer over four working days. The day labels are a suggested sequence. Account access and downloads can add waiting time.
 
