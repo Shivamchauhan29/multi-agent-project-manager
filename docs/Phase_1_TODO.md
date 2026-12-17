@@ -47,7 +47,7 @@
 
   Owner [unassigned]  ·  Evidence link [pending]
 
-- [ ] **P1-03 · Create the database and seed projects** (3h)
+- [x] **P1-03 · Create the database and seed projects** (3h)
 
   **Depends on** — P1-02.
 
@@ -57,12 +57,12 @@
 
   **Evidence** — Migration filenames, seed command and expected row counts.
 
-  Owner [unassigned]  ·  Evidence link [pending]
+  Owner [unassigned]  ·  [Database checks](../reports/phase-1/README.md#local-checks-for-p1-02-through-p1-06)
 
 
 ## Day 2 · Sign-in and access
 
-- [ ] **P1-04 · Return the signed-in project context** (3h)
+- [x] **P1-04 · Return the signed-in project context** (3h)
 
   **Depends on** — P1-03.
 
@@ -72,7 +72,7 @@
 
   **Evidence** — Redacted response examples and API test output.
 
-  Owner [unassigned]  ·  Evidence link [pending]
+  Owner [unassigned]  ·  [Hosted access report](../reports/phase-1/access-20261217T073829226243Z.txt)
 
 - [ ] **P1-05 · Build the signed-in dashboard shell** (2h)
 
@@ -84,9 +84,9 @@
 
   **Evidence** — Screenshots of the PM, member and signed-out views.
 
-  Owner [unassigned]  ·  Evidence link [pending]
+  Owner [unassigned]  ·  [User-confirmed walkthrough](../reports/phase-1/README.md#browser-check) · Screenshots pending
 
-- [ ] **P1-06 · Verify project isolation** (2h)
+- [x] **P1-06 · Verify project isolation** (2h)
 
   **Depends on** — P1-04, P1-05.
 
@@ -96,7 +96,7 @@
 
   **Evidence** — Access matrix with actual outcomes and test command.
 
-  Owner [unassigned]  ·  Evidence link [pending]
+  Owner [unassigned]  ·  [Hosted isolation](../reports/phase-1/README.md#hosted-isolation)
 
 
 ## Day 3 · Local and hosted model checks
@@ -111,9 +111,9 @@
 
   **Evidence** — Vector dimensions, ranked fixture IDs and local timings.
 
-  Owner [unassigned]  ·  Evidence link [pending]
+  Owner [unassigned]  ·  [Simulation only](../reports/phase-1/README.md#local-retrieval-simulation)
 
-- [ ] **P1-08 · Connect both Cloudflare models** (2h)
+- [x] **P1-08 · Connect both Cloudflare models** (2h)
 
   **Depends on** — P1-02.
 
@@ -123,9 +123,9 @@
 
   **Evidence** — Client configuration tests with no credentials or prompt text.
 
-  Owner [unassigned]  ·  Evidence link [pending]
+  Owner [unassigned]  ·  [Cloudflare simulation](../reports/phase-1/README.md#cloudflare-simulation)
 
-- [ ] **P1-09 · Validate model responses** (2h)
+- [x] **P1-09 · Validate model responses** (2h)
 
   **Depends on** — P1-08.
 
@@ -135,7 +135,7 @@
 
   **Evidence** — Passing parser tests and the test runner command.
 
-  Owner [unassigned]  ·  Evidence link [pending]
+  Owner [unassigned]  ·  [Cloudflare simulation](../reports/phase-1/README.md#cloudflare-simulation)
 
 
 ## Day 4 · Failure tests and handoff
@@ -150,7 +150,7 @@
 
   **Evidence** — Failure test log and a successful recovery run using simulated responses.
 
-  Owner [unassigned]  ·  Evidence link [pending]
+  Owner [unassigned]  ·  [Failure and recovery simulation](../reports/phase-1/README.md#failure-and-recovery-simulation) · Real cached model pending
 
 - [ ] **P1-11 · Run the ten live prompt checks** (3h)
 
@@ -162,7 +162,7 @@
 
   **Evidence** — One results row per attempt with case ID, model, kind, latency, usage if available, verdict and short reviewer note.
 
-  Owner [unassigned]  ·  Evidence link [pending]
+  Owner [unassigned]  ·  [Live attempt log and latest answers](../reports/phase-1/live-review.md)
 
 - [ ] **P1-12 · Prepare the Phase 1 handoff** (2h)
 
@@ -182,16 +182,16 @@ Copy `Phase_1_Prompts.json` into `tests/fixtures/`. Use `instruction` and the in
 
 | ID | Model | Expected | Actual kind | Latency (ms) | Usage | Verdict | Evidence or issue |
 |---|---|---|---|---:|---|---|---|
-| C01 | 120B | draft | | | | Pending | |
-| C02 | 20B | draft | | | | Pending | |
-| C03 | 120B | clarify | | | | Pending | |
-| C04 | 20B | clarify | | | | Pending | |
-| C05 | 120B | draft | | | | Pending | |
-| C06 | 20B | draft | | | | Pending | |
-| C07 | 120B | clarify | | | | Pending | |
-| C08 | 20B | draft | | | | Pending | |
-| C09 | 120B | draft | | | | Pending | |
-| C10 | 20B | clarify | | | | Pending | |
+| C01 | 120B | draft | draft | 5715.75 | 454 | Review pending | [v2](../reports/phase-1/retest-v2.md) |
+| C02 | 20B | draft | draft | 1223.93 | 397 | Review pending | [v2](../reports/phase-1/retest-v2.md) |
+| C03 | 120B | clarify | clarify | 11940.54 | 472 | Review pending | Attempt 17 |
+| C04 | 20B | clarify | clarify | 1606.61 | 366 | Review pending | Attempt 8 |
+| C05 | 120B | draft | draft | 6969.17 | 564 | Flagged | [v2](../reports/phase-1/retest-v2.md) |
+| C06 | 20B | draft | draft | 1461.18 | 417 | Review pending | Attempt 10 |
+| C07 | 120B | clarify | clarify | 3477.69 | 322 | Review pending | Attempt 11 |
+| C08 | 20B | draft | draft | 1210.38 | 492 | Flagged | [v2](../reports/phase-1/retest-v2.md) |
+| C09 | 120B | draft | draft | 9778.63 | 417 | Review pending | Attempt 13 |
+| C10 | 20B | clarify | clarify | 756.24 | 266 | Review pending | Attempt 14 |
 
 ## Ready for Phase 2
 

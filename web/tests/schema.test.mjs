@@ -84,6 +84,19 @@ test("anonymous users cannot read projects, signed-in users cannot grant access"
   }
 })
 
+test("hosted check SQL revokes only the sample member and restores access", async () => {
+  const before = await readAs(member)
+  const manager = await readAs(pm)
+  try {
+    await db.exec(await sql("revoke_member.sql"))
+    assert.deepEqual(await readAs(member), { orgs: [], projects: [], teams: [], roles: [], members: [] })
+    assert.deepEqual(await readAs(pm), manager)
+  } finally {
+    await db.exec(await sql("restore_member.sql"))
+  }
+  assert.deepEqual(await readAs(member), before)
+})
+
 test("revocation hides project and teams on the next read, then seed restores access", async () => {
   for (const id of [pm, member]) {
     const before = await readAs(id)
@@ -118,4 +131,110 @@ test("SQL editor setup initializes once, preserves revoked access and rejects pa
   assert.deepEqual(await summary(), initial)
   await fresh.query("delete from project_memberships where user_id = $1", [member])
   assert.deepEqual(await summary(), [initial[0]])
+})
+
+test("offline fixture ranks simulated vectors and drops its temporary table", async () => {
+  const root = fileURLToPath(new URL("../../", import.meta.url))
+  const script = `
+from backend.check_embeddings import fixture_sql
+a = [1, 0] + [0] * 1022
+b = [0, 1] + [0] * 1022
+print(fixture_sql([a, b, a]))
+`
+  const fixture = execFileSync("python3", ["-B", "-c", script], { cwd: root, encoding: "utf8" })
+  const results = await db.exec(fixture)
+  const row = results.find(result => result.rows.length).rows[0]
+  assert.deepEqual(row.ranked_ids, ["A", "B"])
+  assert.equal(row.passed, true)
+  const cleanup = await db.query("select to_regclass('pg_temp.pilot_retrieval') as fixture")
+  assert.equal(cleanup.rows[0].fixture, null)
+})
+
+test("task batches are atomic, retry-safe and restricted by live team membership", async () => {
+  const migration = await sql("migrations/202612170002_team_tasks.sql")
+  await db.exec(migration)
+  const project = "20000000-0000-4000-8000-000000000001"
+  const key = "50000000-0000-4000-8000-000000000001"
+  const items = [1, 2].map(n => ({
+    team_id: "30000000-0000-4000-8000-00000000000" + n,
+    title: "Task " + n, description: "Deliver", acceptance: ["Can verify"],
+  }))
+  const asUser = (id, query, args = []) => db.transaction(async tx => {
+    await tx.query("select set_config('request.jwt.claim.sub', $1, true)", [id])
+    await tx.exec("set local role authenticated")
+    return (await tx.query(query, args)).rows
+  })
+  const publish = (id, tasks, request = key) => asUser(id,
+    "select public.publish_task_batch($1,$2,$3,$4) as batch",
+    [project, request, "Private brief", JSON.stringify(tasks)])
+  await assert.rejects(publish(member, items), /PM membership/)
+  await assert.rejects(publish(pm, [items[0], {...items[1], team_id: key}]), /foreign key/)
+  assert.deepEqual(await asUser(pm, "select id from task_batches"), [])
+  const first = await publish(pm, items)
+  await db.exec(migration)
+  assert.deepEqual(await publish(pm, items), first)
+  await assert.rejects(publish(pm, items.slice(1)), /different content/)
+  assert.equal((await asUser(pm, "select id from team_tasks")).length, 2)
+  assert.deepEqual(await asUser(member, "select title from team_tasks"), [{title: "Task 1"}])
+  assert.deepEqual(await asUser(member, "select brief from task_batches"), [])
+  await assert.rejects(asUser(pm, "delete from team_tasks"), /permission denied/)
+  await assert.rejects(asUser(member, "insert into team_tasks default values"), /permission denied/)
+  try {
+    await db.exec(await sql("revoke_member.sql"))
+    assert.deepEqual(await asUser(member, "select title from team_tasks"), [])
+  } finally {
+    await db.exec(await sql("restore_member.sql"))
+  }
+})
+
+test("task lifecycle checks ownership, PM review, history, retries and revocation", async () => {
+  await db.exec(await sql("migrations/202612170002_team_tasks.sql"))
+  const migration = await sql("migrations/20261217102302_task_workflow.sql")
+  await db.exec(migration)
+  const project = "20000000-0000-4000-8000-000000000001"
+  const asUser = (id, query, args = []) => db.transaction(async tx => {
+    await tx.query("select set_config('request.jwt.claim.sub', $1, true)", [id])
+    await tx.exec("set local role authenticated")
+    return (await tx.query(query, args)).rows
+  })
+  const items = [1, 2].map(n => ({
+    team_id: "30000000-0000-4000-8000-00000000000" + n,
+    title: "Flow " + n, description: "Test flow", acceptance: ["Ready"],
+  }))
+  const [{batch}] = await asUser(pm,
+    "select publish_task_batch($1,gen_random_uuid(),'Flow',$2) as batch", [project, JSON.stringify(items)])
+  const [dev, design] = await asUser(pm, "select id from team_tasks where batch_id=$1 order by position", [batch])
+  const move = (user, rev, action, note = "", task = dev) =>
+    asUser(user, "select advance_team_task($1,$2,$3,$4,$5)", [project, task.id, rev, action, note])
+  await assert.rejects(move(member, 0, "claim", "", design), /Access denied/)
+  await assert.rejects(move(pm, 0, "claim"), /unavailable/)
+  await move(member, 0, "claim")
+  await assert.rejects(move(member, 0, "claim"), /Task changed/)
+  await assert.rejects(move(member, 1, "block"), /reason/)
+  await move(member, 1, "block", "Need a decision")
+  await move(pm, 2, "comment", "Proceed")
+  await move(member, 3, "resume")
+  await move(member, 4, "submit")
+  await assert.rejects(move(member, 5, "complete"), /unavailable/)
+  await move(pm, 5, "changes", "Fix layout")
+  await move(member, 6, "submit")
+  await move(pm, 7, "complete")
+  await assert.rejects(move(pm, 8, "reopen"), /reason/)
+  await move(pm, 8, "reopen", "Regression")
+  await move(pm, 9, "release")
+  await db.exec(migration)
+  const history = () => asUser(member, "select * from task_events where task_id=$1 order by revision", [dev.id])
+  const events = await history()
+  assert.equal(events.length, 11)
+  assert.equal(events[3].note, "Proceed")
+  assert.equal(events[8].status, "done")
+  assert.equal(events[10].status, "todo")
+  await assert.rejects(asUser(member, "update team_tasks set status='done'"), /permission denied/)
+  await db.exec(await sql("revoke_member.sql"))
+  try {
+    assert.deepEqual(await history(), [])
+    await assert.rejects(move(member, 10, "claim"), /Access denied/)
+  } finally {
+    await db.exec(await sql("restore_member.sql"))
+  }
 })

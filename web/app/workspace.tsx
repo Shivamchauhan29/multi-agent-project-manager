@@ -6,6 +6,9 @@ import {
   Layers, LogOut, Megaphone, PenTool, RefreshCw, UsersRound,
 } from "lucide-react"
 
+import { TaskBoard, type TaskSource } from "./tasks"
+import { Studio, type Reviews } from "./studio"
+
 export type Role = "pm" | "member"
 export type Identity = { id: string, email: string, token: string }
 type Project = { id: string, name: string, role: Role }
@@ -13,6 +16,8 @@ type Team = { id: string, name: string }
 type Context = Project & { teams: Team[] }
 export type Source = {
   demo?: boolean
+  reviews?: Reviews
+  tasks?: TaskSource
   watch: (update: (identity: Identity | null) => void) => () => void
   login: (email: string, password: string) => Promise<void>
   logout: () => Promise<void>
@@ -118,6 +123,7 @@ type View =
 function Dashboard({ source, user, signOut }: {
   source: Source, user: Identity, signOut: (expired?: boolean) => void
 }) {
+  const [documents, setDocuments] = useState(false)
   const [view, setView] = useState<View>({ state: "loading" })
   const [request, setRequest] = useState({ id: "" })
   function load(id = "") {
@@ -169,6 +175,18 @@ function Dashboard({ source, user, signOut }: {
           </select>
           <ChevronDown size={16}/>
         </div>
+        {source.tasks && source.reviews && view.context.role === "pm" &&
+          <nav className="work-modes" aria-label="Workspace view">
+            <button aria-pressed={!documents} onClick={() => setDocuments(false)}>Team tasks</button>
+            <button aria-pressed={documents} onClick={() => setDocuments(true)}>PRD studio</button>
+          </nav>}
+        {source.tasks && (!documents || view.context.role !== "pm") ? <TaskBoard
+          key={view.context.id} project={view.context} user={user} source={source.tasks}
+          refresh={() => load(view.context.id)} expire={() => signOut(true)}
+        /> : view.context.role === "pm" && source.reviews ? <Studio
+          key={view.context.id} project={view.context} user={user} reviews={source.reviews}
+          refresh={() => load(view.context.id)} expire={() => signOut(true)}
+        /> : <>
         <div className="heading">
           <h1>{view.context.name}</h1>
           <span className="pill"><UsersRound size={15}/>{roles[view.context.role]}</span>
@@ -182,7 +200,7 @@ function Dashboard({ source, user, signOut }: {
           return <li key={team.id}><span className={"glyph " + color}><Icon/></span>
             <strong>{team.name}</strong>
           </li>
-        })}</ul>
+        })}</ul></>}
       </>}
     </main>
   </div>

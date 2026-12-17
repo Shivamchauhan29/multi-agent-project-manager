@@ -1,0 +1,7 @@
+Pilot hosted access check | 20261217T074347065678Z | FastAPI in process
+PASS signed out | profile and both projects returned 401
+Checking member
+PASS member | Project A only | 1 team(s) | Project B hidden in Supabase and API
+Restore the fixture with supabase/restore_member.sql before exiting.
+PASS restored | Project A and Development only | same member session
+FAIL Revoked profile still has access

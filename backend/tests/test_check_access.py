@@ -43,6 +43,9 @@ class AccessCheckTests(unittest.TestCase):
         if path == "/auth/v1/user":
             return httpx.Response(200, json={"id": uid})
 
+        if self.scenario == "revoked" or (self.scenario == "stale" and "user_id" not in request.url.params):
+            return httpx.Response(200, json=[])
+
         names = ["Development", "Design", "Testing", "Social Media"]
         teams = [{"id": f"30000000-0000-4000-8000-{n:012d}", "name": name}
                  for n, name in enumerate(names, 1)]
@@ -90,6 +93,27 @@ class AccessCheckTests(unittest.TestCase):
         self.assertIn("1 team(s)", report)
         for private in ("fixture-", "sb_publishable_", "dummy-secret", "@example.test", self.uid("pm")):
             self.assertNotIn(private, report)
+
+    def test_revocation_uses_one_session_and_requests_restore_even_on_failure(self):
+        for state in ("revoked", "normal", "stale"):
+            steps = iter([state, "normal"])
+            def pause(message):
+                self.scenario = next(steps)
+
+            def run():
+                verify(self.settings, lambda _: "dummy-secret", self.log.append,
+                       httpx.MockTransport(self.service), revocation_pause=pause)
+
+            self.log.clear()
+            self.signouts.clear()
+            if state != "revoked":
+                error = "Supabase still returns" if state == "normal" else "FastAPI profile mismatch"
+                with self.assertRaisesRegex(CheckFailed, error):
+                    run()
+            else:
+                run()
+            self.assertIn("PASS restored", self.log[-1])
+            self.assertEqual(self.signouts, ["member"])
 
     def test_detects_team_leak_and_signs_out(self):
         self.scenario = "team-leak"

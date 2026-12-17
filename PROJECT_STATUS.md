@@ -1,16 +1,14 @@
 # Pilot | Project checkpoint
 
-Updated 17 December 2026 · Phase 1 · Supabase setup
+Updated 18 December 2026 · Pilot V1 team workflow
 
-**Resume here.** Hosted PM sign-in succeeded, then the first Supabase projects read returned HTTP 404. The signed-out FastAPI checks passed. The member was never reached. Both local URLs match the intended project. The first report omitted the provider error code, so the cause is unconfirmed. Avoid resetting accounts or changing RLS.
+**Resume here.** The PM requested task creation directly from prompts. [Team tasks](README.md#team-tasks) is the default. A separate PRD remains optional. Head Agent proposes tasks and the PM confirms selected tasks for immediate team visibility. Supabase stores batches and tasks and checks team membership on reads. Optional PRD history remains local. No autonomous execution.
 
-## Where we stopped
-
-1. Confirm that `pm@example.test` and `member@example.test` exist in the same development project. The PM login already worked.
-2. Run `python3 supabase/setup.py | pbcopy` from the repo and execute the clipboard in the development project's SQL Editor. The updated script initializes a fresh schema, stops if partial, and requests an API schema reload without modifying memberships when all five tables exist. Only run `supabase/seed.sql` if the matching development schema needs the sample memberships restored.
-3. Once the SQL summary shows the right assignments, run `.venv/bin/python -m backend.check_access` in the repo. Enter both passwords locally. Check the newest redacted report in reports/phase-1/ before repeating the test. This verifies hosted Supabase with FastAPI running in process.
-4. Follow README.md to start FastAPI and Next.js using Node 22.14.0 and Python 3.12. Check each sign-in through the real app and ordinary user-scoped Supabase reads. Check logout and revoked membership, then restore the test fixture. Save redacted results in reports/phase-1/.
-5. Continue the Phase 1 checklist. Keep the local BGE-M3 test and ten Cloudflare diagnostics separate from the app. No live agent dispatch or task creation in this phase.
+- Live synthetic password reset test initially missed Design. After instruction and sample clarification the plan had Design, Development and Testing with two acceptance checks each. No example tasks were published. The UI flags named teams without selected work and supports manual additions.
+- The hosted import returned one request and three tasks. Both task tables and the publishing function denied anonymous access. The user ran the transactional verification SQL in Supabase and reported PASS for PM save and retry, member visibility and blocked member writes. The script rolls back synthetic rows. The signed-in browser task creation flow still needs confirmation.
+- Applied the task_workflow migration on hosted Supabase. A rolled-back authenticated-role test verified publish, pickup, blocking, PM reply, resume, requested changes, review, completion and reopening. Member self-approval failed as expected. Three original tasks and three creation events remain. Local database and UI checks passed. Next verify the signed-in browser handoff between the PM and member.
+- Next engineering milestone is independent team agents. The Head Agent currently plans all team tasks. Add versioned team approvals, queue workers and change tracking before enabling autonomous task generation.
+- BGE-M3 remains deferred. The earlier [PRD diagnostic review](reports/phase-1/retest-v2.md) has two outstanding cases.
 
 | Test account | Project A | Project B |
 | --- | --- | --- |
@@ -19,16 +17,16 @@ Updated 17 December 2026 · Phase 1 · Supabase setup
 
 ## What is verified
 
-- Repository [Shivamchauhan29/multi-agent-project-manager](https://github.com/Shivamchauhan29/multi-agent-project-manager), branch main. Foundation commit 89f66f8 matched the locally recorded origin/main. Check Git for newer commits and push status.
+- Repository [Shivamchauhan29/multi-agent-project-manager](https://github.com/Shivamchauhan29/multi-agent-project-manager), branch main.
 - Working code includes Next.js sign-in and dashboard, FastAPI health, profile and project reads, Supabase user-scoped queries, row policies, pgvector, seed data and an offline demo. The two local environment files are populated and ignored by Git. A fresh clone needs its own settings.
-- 14 Python tests (including 6 simulated access checks), 6 database tests and 4 UI tests passed locally. TypeScript and the production build passed. The combined SQL was tested in PGlite with simulated Auth users. It returned four teams for the PM and one for the member. It stopped for missing users or a partial schema and preserved revoked access on rerun.
-- Hosted SQL execution, the member login and live access isolation are unverified. This environment previously blocked local ports and outbound Supabase access. Cloudflare credentials and the pinned BGE-M3 model cache are still pending.
+- 18 backend tests, 5 simulated Cloudflare tests, 10 database tests and 7 UI tests passed locally. TypeScript passed. The combined SQL was tested in PGlite with simulated Auth users. It returned four teams for the PM and one for the member. It stopped for missing users or a partial schema and preserved revoked access on rerun.
+- [Hosted membership removal and restoration](reports/phase-1/access-20261217T075123239593Z.txt) passed in the same member session.
 
 ## Decisions to retain
 
-Pilot turns a request or transcript into a versioned PRD. The PM decides which teams receive each approved version. Team agents create high-level tasks and report back. People pick up their own work. Keep local development free of paid fallback and deployment.
+The Head Agent organizes PM prompts into tasks for relevant teams. The PM controls publication. PRDs are optional. People pick up their own work. Keep local development free of paid fallback and deployment.
 
-Use Next.js, Python FastAPI, Supabase Auth and Postgres with pgvector. Embeddings stay local with BGE-M3. Cloudflare Workers AI is planned for GPT-OSS 120B (Head) and 20B (teams). Read the current PRD and checklist before changing scope.
+Use Next.js, Python FastAPI, Supabase Auth and Postgres with pgvector. Embeddings stay local with BGE-M3. Cloudflare Workers AI serves GPT-OSS 120B for the Head Agent. GPT-OSS 20B has been tested for future team agents. Read the current PRD and checklist before changing scope.
 
 ## References
 

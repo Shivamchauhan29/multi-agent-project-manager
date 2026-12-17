@@ -24,6 +24,14 @@ class Settings:
         )
 
 
+def has_model_files(folder):
+    files = ("config.json", "tokenizer.json", "modules.json", "1_Pooling/config.json")
+    weights = ("model.safetensors", "pytorch_model.bin")
+    return all((folder / p).is_file() for p in files) and any(
+        (folder / p).is_file() for p in weights
+    )
+
+
 def checklist(env):
     """Describe local readiness using names only. Never print values or tokens."""
     groups = {
@@ -40,11 +48,7 @@ def checklist(env):
                 yield f"{label} — BGE_REVISION must be a full commit hash"
                 continue
             folder = Path(env["BGE_CACHE_DIR"]).expanduser() / env["BGE_REVISION"]
-            files = ["config.json", "tokenizer.json", "modules.json"]
-            weights = ("model.safetensors", "pytorch_model.bin")
-            if not all((folder / p).is_file() for p in files) or not any(
-                (folder / p).is_file() for p in weights
-            ):
+            if not has_model_files(folder):
                 yield f"{label} — model files missing from BGE_CACHE_DIR for BGE_REVISION"
             else:
                 yield f"{label} — files present, offline encoding unverified"

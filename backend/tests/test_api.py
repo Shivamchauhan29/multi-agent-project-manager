@@ -1,4 +1,9 @@
+import json
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+from backend.app import drafts
 from uuid import UUID
 
 import httpx
@@ -22,6 +27,20 @@ class ApiTests(unittest.TestCase):
 
     def supabase(self, request):
         self.calls.append(request.url.path)
+        if request.url.path == "/rest/v1/rpc/publish_task_batch":
+            self.assertEqual(request.method, "POST")
+            self.assertEqual(request.headers["authorization"], "Bearer pm")
+            payload = json.loads(request.content)
+            self.assertEqual(payload["p_project_id"], uid(3))
+            self.assertEqual([t["team_id"] for t in payload["p_items"]], [uid(5), uid(6)][:len(payload["p_items"])])
+            if self.batch and self.batch != payload:
+                return httpx.Response(409)
+            self.batch = payload
+            return httpx.Response(200, json=uid(9))
+        if request.url.path == "/rest/v1/team_tasks":
+            self.assertEqual(request.url.params["project_id"], "eq." + uid(3))
+            rows = self.batch["p_items"] if self.batch else []
+            return httpx.Response(200, json=rows)
         self.assertEqual(request.method, "GET")
         self.assertEqual(request.headers["apikey"], self.settings.key)
         token = request.headers["authorization"].split(" ")[1]
@@ -102,8 +121,70 @@ class ApiTests(unittest.TestCase):
             r = self.get("/v1/me", token)
             self.assertEqual((r.status_code, r.json()), (503, {"detail": "Project service unavailable"}))
 
-    def test_no_write_endpoints(self):
-        self.assertTrue(all(set(r.methods) <= {"GET", "HEAD"} for r in self.api.routes))
+    def test_post_routes(self):
+        paths = [r.path for r in self.api.routes if "POST" in r.methods]
+        self.assertEqual(paths, ["/v1/projects/{project_id}/" + suffix
+                                 for suffix in ("prds", "tasks/plan", "tasks", "tasks/{task_id}/progress")])
+        path = f"/v1/projects/{uid(3)}/prds"
+        self.assertEqual(self.get(path, "member").status_code, 404)
+        response = self.client.post(path, headers={"Authorization": "Bearer member"},
+                                    json={"action": "generate", "brief": "Test"})
+        self.assertEqual(response.status_code, 404)
+
+    def test_direct_team_tasks(self):
+        self.batch = None
+        folder = self.enterContext(TemporaryDirectory())
+        self.enterContext(patch.object(drafts, "DATABASE", Path(folder) / "tasks.db"))
+        path = f"/v1/projects/{uid(3)}/tasks"
+        pm = {"Authorization": "Bearer pm"}
+        member = {"Authorization": "Bearer member"}
+        items = [dict(team=name, title="Reset link", description="Support password reset",
+                      acceptance=["Expired links are refused."]) for name in ("Development", "Testing")]
+        body = dict(brief="Build and test reset links", request_id=uid(8), tasks=items)
+        self.assertEqual(self.client.post(path, headers=member, json=body).status_code, 404)
+        self.assertEqual(self.client.post(path + "/plan", headers=member,
+                                         json={"brief": "test"}).status_code, 404)
+        with patch.object(drafts, "generate") as generate:
+            from backend.app.tasks import Plan
+            generate.return_value = Plan(tasks=items)
+            plan = self.client.post(path + "/plan", headers=pm, json={"brief": body["brief"]})
+            self.assertEqual(plan.json()["tasks"], items)
+            self.assertEqual(self.get(path, "pm").json(), [])
+        first = self.client.post(path, headers=pm, json=body)
+        self.assertEqual(len(first.json()), 2)
+        self.assertEqual(first.json(), self.client.post(path, headers=pm, json=body).json())
+        self.assertEqual(self.client.post(path, headers=pm, json=dict(body, tasks=items[:1])).status_code, 409)
+        self.assertEqual([row["team"] for row in self.get(path, "member").json()], ["Development"])
+        self.assertEqual(self.get(path.replace(uid(3),uid(4)), "pm").status_code, 404)
+        self.assertEqual(self.get(path.replace("/tasks", "/prds"), "pm").json(), [])
+        self.active = False
+        self.assertEqual(self.get(path, "member").status_code, 404)
+
+    def test_prd_versions_approval_and_revocation(self):
+        folder = self.enterContext(TemporaryDirectory())
+        self.enterContext(patch.object(drafts, "DATABASE", Path(folder) / "test.db"))
+        path = f"/v1/projects/{uid(3)}/prds"
+        headers = {"Authorization": "Bearer pm"}
+        draft = drafts.Document(title="Search", summary="Search by name", requirements=[{
+            "title": "Filter", "outcome": "Show matches", "acceptance": ["Matching names appear."],
+            "proposals": [{"team": "Development", "task": "Filter by name"}],
+        }])
+
+        def submit(**data):
+            return self.client.post(path, headers=headers, json=data)
+
+        with patch.object(drafts, "generate", return_value=draft):
+            first = submit(action="generate", brief="Find a project").json()
+        change = dict(brief=first["brief"], version=1, document_id=first["document_id"],
+                      draft=first["draft"], selected=["Development"])
+        self.assertEqual(submit(action="edit", **change).status_code, 200)
+        self.assertEqual(submit(action="approve", **change).status_code, 409)
+        change["version"] = 2
+        self.assertEqual(submit(action="approve", **change).json()["selected"], ["Development"])
+        self.assertEqual(submit(action="approve", **change).status_code, 409)
+        self.assertEqual(len(self.get(path, "pm").json()), 3)
+        self.active = False
+        self.assertEqual(self.get(path, "pm").status_code, 404)
 
     def test_setup_check_redacts_values(self):
         report = "\n".join(checklist({"CLOUDFLARE_API_TOKEN": "secret", "BGE_REVISION": "secret"}))

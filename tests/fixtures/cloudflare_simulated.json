@@ -1,0 +1,12 @@
+{
+  "C01": {"kind":"draft","items":[{"title":"Download payslips","outcome":"Signed-in seafarers can download their own monthly payslips.","acceptance":["A selected month with a payslip downloads as a PDF.","Another seafarer's payslip is inaccessible.","A missing month shows a clear message."]}]},
+  "C02": {"kind":"draft","items":[{"title":"Blocked badge","outcome":"Tasks display their blocked state.","acceptance":["Blocking a task displays a badge.","Clearing the blocker removes the badge and preserves the task."]}]},
+  "C03": {"kind":"clarify","question":"Should leave approval notifications reach employees by email or push?"},
+  "C04": {"kind":"clarify","question":"How many days before certificate expiry should the reminder be sent?"},
+  "C05": {"kind":"draft","items":[{"title":"Export open tasks","outcome":"Project PMs can export open tasks.","acceptance":["The CSV contains open tasks for the project and excludes closed tasks."]},{"title":"Filter the board","outcome":"Team members can filter their own board by status.","acceptance":["Selecting a status shows only tasks with that status on the member's board."]}]},
+  "C06": {"kind":"draft","items":[{"title":"Project search","outcome":"Signed-in users can search their projects by name.","acceptance":["Changing the search text's case preserves the matches.","Projects outside the user's memberships never appear."]}]},
+  "C07": {"kind":"clarify","question":"Should the referral reward be credited after signup or after the first paid order?"},
+  "C08": {"kind":"draft","items":[{"title":"Weekly PM summary","outcome":"The PM receives a weekly status email.","acceptance":["The email is sent on Mondays at 09:00 IST.","It includes open blockers and completed tasks."]}]},
+  "C09": {"kind":"draft","items":[{"title":"Payroll close alert","outcome":"Only the payroll PM receives an in-app alert when payroll closes.","acceptance":["Closing payroll alerts the payroll PM in the app.","No other recipient is alerted and no email is sent."]}]},
+  "C10": {"kind":"clarify","question":"Which roles may see cost amounts on the shared dashboard?"}
+}

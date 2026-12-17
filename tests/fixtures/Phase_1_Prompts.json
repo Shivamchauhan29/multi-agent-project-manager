@@ -1,7 +1,7 @@
 {
-  "fixture_version": 1,
+  "fixture_version": 2,
   "purpose": "Phase 1 diagnostic only. Use synthetic inputs. No project writes or team dispatch.",
-  "instruction": "Return only a JSON object. For a clear decision, return {\"kind\":\"draft\",\"items\":[{\"title\":\"...\",\"outcome\":\"...\",\"acceptance\":[\"...\"]}]}. Use one item per independent outcome. For an unresolved decision that affects scope, return {\"kind\":\"clarify\",\"question\":\"...\"} with one focused question. Respect the final decision and exclusions. Do not invent roles, channels, dates or rules.",
+  "instruction": "Extract product requirements from the request above. Describe what the product must do. Never perform the requested work, generate sample content or invent data. Return one JSON object only. If a scope decision is explicitly unresolved, ask one focused question using {\"kind\":\"clarify\",\"question\":\"...?\"}. Otherwise return {\"kind\":\"draft\",\"items\":[{\"title\":\"short capability name\",\"outcome\":\"who can do what\",\"acceptance\":[\"observable behavior in a complete sentence\"]}]}. Replace every placeholder. Separate independent capabilities into distinct items. Keep related states, content, delivery and scheduling of one capability together. Each acceptance list must contain concrete pass/fail checks, never stakeholder names. Preserve all stated conditions, roles, timing, channels and exclusions. Use the final decision. Omit suggestions. Before answering remove every unstated condition, status change, time restriction, implementation detail or extra feature. Keep the wording close to the request.",
   "cases": [
     {
       "id": "C01",

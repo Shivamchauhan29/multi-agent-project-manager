@@ -1,4 +1,5 @@
 """Exercise Pilot with two real development logins. No database writes or server needed."""
+import argparse
 import getpass
 import re
 import sys
@@ -81,6 +82,20 @@ def check_account(api, db, uid, headers, role):
         expect(result, status, "FastAPI " + path)
         return result.json()
 
+    if role == "revoked":
+        profile = read("/v1/me")
+        require(not rows("project_memberships", "project_id"),
+                "Supabase still returns a membership. Check the SQL result and development project.")
+        require(profile == {"id": uid, "projects": []},
+                "FastAPI profile mismatch despite empty Supabase memberships")
+        hidden = read("/v1/projects/" + UNKNOWN, 404)
+        for project_id in (A, B):
+            require(read("/v1/projects/" + project_id, 404) == hidden, "Project remains identifiable")
+        for table in ("projects", "teams", "team_memberships"):
+            require(rows(table, "project_id" if table.endswith("memberships") else "id") == [],
+                    f"Revoked member can still read {table}")
+        return 0
+
     project = {"id": A, "name": "Project A"}
     membership = {"project_id": A, "user_id": uid, "role": role}
     teams = [
@@ -106,7 +121,24 @@ def check_account(api, db, uid, headers, role):
     return len(teams)
 
 
-def verify(settings, prompt, report, transport=None):
+def show_sql(filename):
+    print((Path(__file__).resolve().parents[1] / "supabase" / filename).read_text())
+    input(f"Run the full {filename} query in the development SQL Editor, then press Enter. ")
+
+
+def check_revocation(api, db, uid, headers, report, pause):
+    try:
+        pause("revoke_member.sql")
+        check_account(api, db, uid, headers, "revoked")
+        report("PASS revoked | empty profile and tables | both projects hidden")
+    finally:
+        report("Restore the fixture with supabase/restore_member.sql before exiting.")
+        pause("restore_member.sql")
+        check_account(api, db, uid, headers, "member")
+        report("PASS restored | Project A and Development only | same member session")
+
+
+def verify(settings, prompt, report, transport=None, *, revocation_pause=None):
     require(re.fullmatch(r"https://[a-z0-9-]+\.supabase\.co", settings.url)
             and settings.key.startswith("sb_publishable_"),
             "Check SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in backend/.env")
@@ -119,15 +151,21 @@ def verify(settings, prompt, report, transport=None):
             expect(api.get(path), 401, "Signed-out access")
         report("PASS signed out | profile and both projects returned 401")
         expect(db.get("/auth/v1/settings"), 200, "Supabase Auth configuration")
-        for role in ("pm", "member"):
+        roles = ("member",) if revocation_pause else ("pm", "member")
+        for role in roles:
             email = role + "@example.test"
             report("Checking " + role)
             with login(db, email, prompt(f"Password for {email}: ")) as (uid, headers):
                 count = check_account(api, db, uid, headers, role)
-            report(f"PASS {role} | Project A only | {count} team(s) | Project B hidden in Supabase and API")
+                report(f"PASS {role} | Project A only | {count} team(s) | Project B hidden in Supabase and API")
+                if revocation_pause:
+                    check_revocation(api, db, uid, headers, report, revocation_pause)
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--revocation", action="store_true", help="Pause for manual member removal and restoration")
+    args = parser.parse_args()
     if not sys.stdin.isatty():
         print("Run in an interactive terminal. Passwords are entered locally with echo off.")
         return 1
@@ -141,7 +179,8 @@ def main():
 
         report(f"Pilot hosted access check | {stamp} | FastAPI in process")
         try:
-            verify(Settings.from_env(), getpass.getpass, report)
+            verify(Settings.from_env(), getpass.getpass, report,
+                   revocation_pause=show_sql if args.revocation else None)
         except CheckFailed as error:
             report("FAIL " + str(error))
         except httpx.HTTPError:
@@ -151,7 +190,8 @@ def main():
         except (EOFError, KeyboardInterrupt):
             report("STOP Check interrupted.")
         else:
-            report("PASS Both development sessions verified. Browser and revocation checks remain separate.")
+            if not args.revocation:
+                report("PASS Both development sessions verified. Browser and revocation checks remain separate.")
             return 0
         finally:
             print("Report saved to", path)

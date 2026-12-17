@@ -27,6 +27,49 @@
 
 The database checks simulated Auth IDs and exercised real row policies. The API checks used simulated upstream responses. Both removed memberships were restored in the database test. The web app has no task or approval actions.
 
+## Hosted isolation
+
+After setup, `.venv/bin/python -m backend.check_access` verified signed-out 401 responses and [both roles](access-20261217T073829226243Z.txt) through FastAPI and Supabase. Only Project A was visible, with four teams for the PM and Development for the member.
+
+After two inconclusive removal attempts, `.venv/bin/python -m backend.check_access --revocation` [passed](access-20261217T075123239593Z.txt). The member saw no projects, teams or memberships after removal. Both project endpoints returned 404. Restoring the fixture returned only Project A and Development in the same session.
+
+## Browser check
+
+On 17 December the user confirmed completion of the same-tab PM sign-in, sign-out and member sign-in walkthrough. Screenshots were not supplied.
+
+## Local retrieval simulation
+
+The PGlite test in `web/tests/schema.test.mjs` used two synthetic 1024-dimensional unit vectors and a query identical to A. The generated pgvector SQL ranked A before B and dropped the table at commit. Separate validation checks rejected zero, short, NaN and infinite vectors. BGE-M3 encoding and hosted ranking remain pending.
+
+## Cloudflare simulation
+
+[Ten simulated attempts](cloudflare-simulated-20261217T080010296705Z.jsonl) matched six drafts and four clarifications across five cases per model. No live requests, agent dispatches or task writes occurred. The mock omitted usage. A separate simulated response with usage returned the expected 10 tokens.
+
+Four tests passed with `.venv-cloudflare/bin/python -m unittest backend.cloudflare_tests`. They checked the endpoint, allowlist, timeout, missing credentials, exact messages, rejection of invalid output, mismatched item counts, timeouts, rate limiting and explicit recovery. See [commands](../../README.md#simulate-cloudflare-responses).
+
+## Cloudflare account
+
+The user ran `.venv/bin/python -m backend.connect_cloudflare` and reported a successful Workers AI catalog read. Both settings load in the isolated environment. The check requested no inference.
+
+## Failure and recovery simulation
+
+17 December 2026 · Five targeted tests passed. No live provider requests or model downloads.
+
+| Simulated event | Observed result |
+| --- | --- |
+| Timeout, generic 429, malformed JSON, wrong item count | Distinct timeout, rate_limit, invalid_output and mismatch outcomes. A subsequent explicit request matched. |
+| Temporary capacity limit (3040) | Manual retry guidance used the simulated eight-second Retry-After header. |
+| Daily quota (3036) | Both error formats stopped the batch after the second request, with no draft and no automatic retry. Guidance indicated 05:30 IST. An explicit recovery request matched. |
+| Missing BGE cache | Setup stopped before loading the encoder or writing SQL. A simulated cached encoder subsequently produced disposable SQL with offline mode enabled. |
+| No Cloudflare credentials | Simulated PM and member sign-ins passed. API write-route check passed. |
+
+Reproduce from the repository root:
+
+```sh
+.venv-cloudflare/bin/python -B -m unittest backend.cloudflare_tests.DiagnosticTests.test_daily_limit_stops_batch_until_explicit_restart backend.cloudflare_tests.DiagnosticTests.test_failures_are_single_attempts_and_recovery_is_explicit
+env CLOUDFLARE_ACCOUNT_ID='' CLOUDFLARE_API_TOKEN='' .venv/bin/python -B -m unittest backend.tests.test_embeddings backend.tests.test_check_access.AccessCheckTests.test_both_logins_and_redacted_report backend.tests.test_api.ApiTests.test_post_routes
+```
+
 ## Still open
 
-Both Supabase settings are present locally. The [first hosted run](access-20261217T072459354151Z.txt) passed signed-out checks and PM authentication, then stopped on HTTP 404 reading projects. No member result was recorded. The provider code was unavailable in that run. Cloudflare settings, BGE revision and cache location are still missing. Verify the hosted project with ordinary Auth sessions before signing off access. No live embeddings, Cloudflare calls, or human model reviews have been performed. Phase 2 is pending.
+The browser screenshot evidence is outstanding. BGE-M3 was deferred by user request. [Live diagnostics](live-review.md) ran for all ten cases. The [four-case retest](retest-v2.md) leaves C05 and C08 flagged. Human review is pending. Phase 2 is pending.

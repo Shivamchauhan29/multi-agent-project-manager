@@ -1,0 +1,1 @@
+{"mode": "live", "case": "C03", "model": "@cf/openai/gpt-oss-120b", "kind": null, "tokens": 438, "verdict": "invalid_output", "errors": ["json_invalid"], "latency_ms": 8941.4}
