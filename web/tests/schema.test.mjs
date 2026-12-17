@@ -1,3 +1,5 @@
+import { execFileSync } from "node:child_process"
+import { fileURLToPath } from "node:url"
 import { readFile } from "node:fs/promises"
 import assert from "node:assert/strict"
 import { test, before, after } from "node:test"
@@ -9,7 +11,7 @@ const sql = name => readFile(new URL("../../supabase/" + name, import.meta.url),
 const pm = "40000000-0000-4000-8000-000000000001"
 const member = "40000000-0000-4000-8000-000000000002"
 
-before(async () => {
+async function createAuth(db) {
   // Reproduce the Auth interface needed by the migration, not Supabase Auth itself.
   await db.exec(`
     create role anon nologin;
@@ -21,6 +23,10 @@ before(async () => {
     grant usage on schema auth to authenticated;
     insert into auth.users values ('${pm}', 'pm@example.test'), ('${member}', 'member@example.test');
   `)
+}
+
+before(async () => {
+  await createAuth(db)
   await db.exec(await sql("migrations/202612170001_project_context.sql"))
   const seed = await sql("seed.sql")
   await db.exec(seed)
@@ -89,4 +95,27 @@ test("revocation hides project and teams on the next read, then seed restores ac
     }
     assert.deepEqual(await readAs(id), before)
   }
+})
+
+test("SQL editor setup initializes once, preserves revoked access and rejects partial schemas", async t => {
+  const fresh = new PGlite({ extensions: { vector } })
+  t.after(() => fresh.close())
+  const script = fileURLToPath(new URL("../../supabase/setup.py", import.meta.url))
+  const setup = execFileSync("python3", [script], { encoding: "utf8" })
+  await createAuth(fresh)
+  await fresh.exec("create table public.projects (id uuid)")
+  await assert.rejects(fresh.exec(setup), /Partial Pilot schema/)
+  await fresh.exec("rollback")
+  await fresh.exec("drop table public.projects")
+  await fresh.exec("delete from auth.users where email = 'member@example.test'")
+  await assert.rejects(fresh.exec(setup), /Create both Auth users/)
+  await fresh.exec("rollback")
+  await fresh.exec(`insert into auth.users values ('${member}', 'member@example.test')`)
+  const summary = async () => (await fresh.exec(setup)).at(-1).rows
+  const initial = await summary()
+  assert.deepEqual(initial.map(r => [r.project_role, r.assigned_team_count]), [["pm", 4], ["member", 1]])
+  assert.equal(initial[1].assigned_teams, "Development")
+  assert.deepEqual(await summary(), initial)
+  await fresh.query("delete from project_memberships where user_id = $1", [member])
+  assert.deepEqual(await summary(), [initial[0]])
 })

@@ -19,7 +19,7 @@ For a self-contained demo, run `npm --prefix web run preview` and open `Pilot.ht
 For the real app, copy `backend/.env.example` to `backend/.env` and `web/.env.example` to `web/.env.local`. Fill in the same development Supabase URL and publishable key in both. Never enter a service role key. Leave the optional model settings empty.
 
 1. In a fresh development Supabase project, create two confirmed Auth users with unique passwords. Use `pm@example.test` and `member@example.test`.
-2. On macOS, run `python3 supabase/setup.py | pbcopy` and paste into the Supabase SQL editor for a fresh development project. Run once. This includes [the migration](supabase/migrations/202612170001_project_context.sql), [the seed](supabase/seed.sql) and a summary of assigned teams. The seed gives the PM all four teams and the member Development. No role selection is needed in Auth. Repeating the seed restores the sample memberships. Expect one organisation, two projects, four teams, two project memberships and one team membership.
+2. On macOS, run `python3 supabase/setup.py | pbcopy` and paste into the Supabase SQL editor for the development project. A fresh database gets [the migration](supabase/migrations/202612170001_project_context.sql), [the seed](supabase/seed.sql) and a summary of assigned teams. With all five tables present the script only requests an API schema refresh and shows the current assignments. A partial schema stops the script. The seed gives the PM all four teams and the member Development. No role selection is needed in Auth. Repeating the seed restores the sample memberships. Expect one organisation, two projects, four teams, two project memberships and one team membership.
 3. Start each process in a separate terminal at the repository root.
 
 ```sh

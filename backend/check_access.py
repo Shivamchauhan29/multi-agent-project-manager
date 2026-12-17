@@ -29,6 +29,27 @@ def require(condition, message):
         raise CheckFailed(message)
 
 
+def check_table(response, table):
+    if response.status_code != 404:
+        expect(response, 200, "Supabase " + table)
+        return
+    # Do not print provider messages, raw bodies, request headers or session data.
+    try:
+        body = response.json()
+    except ValueError:
+        body = None
+    code = body.get("code") if isinstance(body, dict) else None
+    if code in ("PGRST205", "42P01"):
+        raise CheckFailed(
+            f"Supabase HTTP 404 ({code}) | public.{table} unavailable. "
+            "Run python3 supabase/setup.py | pbcopy and paste into the project SQL Editor."
+        )
+    raise CheckFailed(
+        f"Supabase HTTP 404 | /rest/v1/{table} unavailable. "
+        "Check the project URL, Data API and exposed public schema."
+    )
+
+
 def expect(response, status, label):
     require(response.status_code == status, f"{label} expected HTTP {status}, got {response.status_code}")
 
@@ -52,7 +73,7 @@ def check_account(api, db, uid, headers, role):
     def rows(table, columns):
         # No membership filters. Database policies alone must restrict these results.
         result = db.get("/rest/v1/" + table, headers=headers, params={"select": columns})
-        expect(result, 200, "Supabase " + table)
+        check_table(result, table)
         return result.json()
 
     def read(path, status=200):

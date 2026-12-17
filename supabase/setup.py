@@ -1,4 +1,4 @@
-"""Print one transaction for a fresh Pilot development project in the SQL editor."""
+"""Initialize a fresh Pilot database or refresh the API schema for an existing one."""
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -7,23 +7,35 @@ ROOT = Path(__file__).resolve().parent
 def setup_sql():
     migration = (ROOT / "migrations/202612170001_project_context.sql").read_text()
     seed = (ROOT / "seed.sql").read_text()
-    return f"""-- Pilot Phase 1. Run once in a fresh development project.
+    return f"""-- Pilot development project only. A complete schema is left unchanged.
 -- Create both test accounts in Supabase Auth first. No passwords belong in SQL.
 begin;
 
-do $check$
+do $pilot$
+declare
+    present integer;
 begin
-    if to_regclass('public.project_memberships') is not null then
-        raise exception 'Project tables already exist. Check the migration and use seed.sql alone if needed.';
+    select count(*) into present
+    from unnest(array['organisations','projects','teams','project_memberships','team_memberships']) as t(name)
+    where to_regclass('public.' || t.name) is not null;
+
+    if present = 5 then
+        -- Do not reassign existing roles or restore revoked access on a retry.
+        return;
+    elsif present > 0 then
+        raise exception 'Partial Pilot schema (%/5 tables). Check existing migrations before proceeding.', present;
     end if;
+
     if not exists (select 1 from auth.users where email = 'pm@example.test')
        or not exists (select 1 from auth.users where email = 'member@example.test') then
         raise exception 'Create both Auth users first: pm@example.test and member@example.test';
     end if;
-end $check$;
 
 {migration}
 {seed}
+end $pilot$;
+
+notify pgrst, 'reload schema';
 commit;
 
 -- This summary lists assigned access. Verify actual reads using both logins separately.

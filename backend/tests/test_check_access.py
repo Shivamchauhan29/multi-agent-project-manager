@@ -59,6 +59,10 @@ class AccessCheckTests(unittest.TestCase):
             payload = dict(self.project, teams=allowed) if "project_id" in params else self.project
             return httpx.Response(200, json=[{"role": role, "projects": payload}])
 
+        if self.scenario in ("PGRST205", "42P01"):
+            return httpx.Response(404, json={"code": self.scenario, "message": "dummy-secret"})
+        if self.scenario == "gateway":
+            return httpx.Response(404, text="dummy-secret")
         self.assertEqual(set(params.keys()), {"select"})
         rows = {
             "/rest/v1/projects": [self.project],
@@ -110,3 +114,21 @@ class AccessCheckTests(unittest.TestCase):
         self.settings = Settings("https://unrelated.example.org", "sb_publishable_test")
         with self.assertRaisesRegex(CheckFailed, "SUPABASE_URL"):
             verify(self.settings, lambda _: self.fail("unexpected prompt"), self.log.append)
+
+    def test_missing_table_hints_without_leaking_provider_text(self):
+        for scenario in ("PGRST205", "42P01", "gateway"):
+            with self.subTest(scenario=scenario):
+                self.scenario = scenario
+                self.signouts.clear()
+                with self.assertRaises(CheckFailed) as error:
+                    self.run_check()
+                message = str(error.exception)
+                self.assertNotIn("dummy-secret", message)
+                self.assertIn("HTTP 404", message)
+                if scenario == "gateway":
+                    self.assertIn("Data API", message)
+                else:
+                    self.assertIn(scenario, message)
+                    self.assertIn("public.projects", message)
+                    self.assertIn("setup.py", message)
+                self.assertEqual(self.signouts, ["pm"])
