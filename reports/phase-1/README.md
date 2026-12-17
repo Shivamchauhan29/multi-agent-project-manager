@@ -15,6 +15,7 @@
 | Check | Local result |
 | --- | --- |
 | FastAPI with simulated Auth and PostgREST | 8 tests passed. Missing or invalid sessions returned 401. Project B and unknown IDs returned the same 404. |
+| Hosted checker with simulated sessions | 5 tests passed. Detected extra teams and a leaked project, rejected an unexpected login destination, checked redaction and signed out test sessions. |
 | PostgreSQL in PGlite | 5 tests passed. The migration installed pgvector. Two seed runs produced 1 organisation, 2 projects, 4 teams, 2 project memberships and 1 team membership. |
 | React with synthetic identities | 4 tests passed. Logout cleared previous results. A delayed PM response could not overwrite the member view. Empty state and outage recovery passed. |
 | TypeScript and Next.js | Type check and production build passed. |
@@ -28,4 +29,4 @@ The database checks simulated Auth IDs and exercised real row policies. The API 
 
 ## Still open
 
-The setup check reported missing Supabase settings, Cloudflare settings, BGE revision and cache location. Verify the hosted project with ordinary Auth sessions before signing off access. No live embeddings, Cloudflare calls, or human model reviews have been performed. Phase 2 is pending.
+Both Supabase settings are present locally. Hosted access is pending. Cloudflare settings, BGE revision and cache location are still missing. Verify the hosted project with ordinary Auth sessions before signing off access. No live embeddings, Cloudflare calls, or human model reviews have been performed. Phase 2 is pending.

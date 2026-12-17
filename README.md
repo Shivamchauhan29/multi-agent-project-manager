@@ -32,7 +32,19 @@ npm --prefix web run dev
 
 Open http://127.0.0.1:3000. The PM should see all four teams in Project A. The member should see Development only. Neither user should see Project B. No AI provider is required for sign-in or the health check.
 
-## Verify
+## Verify hosted access
+
+After creating the two confirmed users and running the setup SQL, run this from the repo root on a computer with network access.
+
+```sh
+.venv/bin/python -m backend.check_access
+```
+
+Enter each test password at the hidden prompt. Do not put passwords in files, command arguments or chat. The checker uses the hosted project from `backend/.env`, runs FastAPI in process, and reads Supabase directly with each ordinary session. It signs out only its own sessions. No separate web server or admin key is required.
+
+Expect 401 while signed out, four teams for the PM, Development alone for the member, and no access to B. Check the redacted result under `reports/phase-1/access-*.txt`. The browser and temporary membership removal checks remain separate.
+
+## Verify locally
 
 ```sh
 .venv/bin/python backend/app/settings.py
